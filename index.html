@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0284c7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sky Obby 3D">
+<meta name="description" content="Sky Obby 3D: Parkour Urbano">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Sky Obby 3D: Parkour Urbano</title>
+<style>
+:root{--sky:#0284c7;--deep:#172554;--ink:#0f172a;--white:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#38bdf8;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none;user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#38bdf8,#bae6fd);z-index:100;color:#0c4a6e;font-weight:900;font-size:18px}
+.panel{background:rgba(255,255,255,.94);border:2px solid rgba(255,255,255,.8);border-radius:24px;box-shadow:0 12px 35px #0c4a6e33;backdrop-filter:blur(12px)}
+#lobby{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10;background:linear-gradient(180deg,#0ea5e955,#1d4ed855)}
+.menu{width:min(440px,100%);padding:25px;text-align:center}
+.logo{font-size:clamp(32px,8vw,52px);line-height:1;font-weight:1000;color:#075985;text-shadow:0 3px #bae6fd;margin:4px 0 8px}
+.subtitle{font-weight:800;color:#475569;margin-bottom:20px}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.btn{width:100%;padding:14px 16px;border-radius:15px;font-weight:950;letter-spacing:.4px;margin:6px 0;color:white;background:linear-gradient(#0ea5e9,#0369a1);box-shadow:0 5px 0 #075985}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #075985}
+.btn.secondary{background:linear-gradient(#6366f1,#4338ca);box-shadow:0 5px 0 #312e81}
+.smallnote{font-size:12px;color:#64748b;line-height:1.5;margin-top:14px}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:5;display:none;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.hudbox{background:#fffE;border:1px solid #fff;border-radius:14px;padding:9px 12px;color:#0f172a;font-size:12px;font-weight:900;box-shadow:0 4px 15px #0f172a22}
+#hudRight{display:flex;gap:7px}
+#pause{pointer-events:auto;border-radius:12px;background:#fff;color:#0f172a;padding:9px 12px;font-weight:900}
+#controls{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
+#stickZone{position:absolute;left:0;bottom:0;width:48%;height:55%;pointer-events:auto;touch-action:none}
+#stickBase{position:absolute;left:24px;bottom:calc(25px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:#0f172a33;border:2px solid #ffffff88;display:none}
+#stickKnob{position:absolute;left:39px;top:39px;width:44px;height:44px;border-radius:50%;background:#fffD;border:2px solid #0284c7;box-shadow:0 3px 8px #0003}
+#lookZone{position:absolute;right:0;top:18%;width:52%;height:60%;pointer-events:auto;touch-action:none}
+.action{position:absolute;right:calc(22px + env(safe-area-inset-right));border-radius:50%;color:white;font-weight:1000;border:3px solid #ffffffaa;box-shadow:0 5px 0 #07598599;text-shadow:0 1px 2px #0005;pointer-events:auto}
+#jump{bottom:calc(24px + env(safe-area-inset-bottom));width:88px;height:88px;background:linear-gradient(#38bdf8,#0284c7);font-size:15px}
+#dash{bottom:calc(124px + env(safe-area-inset-bottom));right:calc(34px + env(safe-area-inset-right));width:64px;height:64px;background:linear-gradient(#a78bfa,#6d28d9);font-size:12px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:30;background:#0f172aE8;color:white;padding:11px 17px;border-radius:14px;font-weight:900;font-size:13px;display:none;white-space:nowrap}
+#modal{position:fixed;inset:0;z-index:40;background:#020617aa;display:none;align-items:center;justify-content:center;padding:16px}
+.modalbox{width:min(420px,100%);padding:22px}
+.modalbox h2{margin:0 0 10px;color:#0f172a}
+.modalbox p,.modalbox li{font-size:13px;color:#475569;line-height:1.5}
+#finish{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:#0c4a6e55}
+#finish .menu{max-width:380px}
+@media(max-width:390px){#stickBase{width:112px;height:112px}#stickKnob{left:33px;top:33px}#jump{width:78px;height:78px}#dash{width:58px;height:58px}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="loading">Carregando Sky Obby 3D...</div>
+<canvas id="game"></canvas>
+
+<div id="lobby">
+ <div class="panel menu">
+  <div class="logo">SKY OBBY 3D</div>
+  <div class="subtitle">PARKOUR URBANO</div>
+  <button class="btn" id="play">▶ JOGAR</button>
+  <button class="btn secondary" id="how">🎮 COMO JOGAR</button>
+  <div class="smallnote">Corra, pule e alcance o topo!<br>Seu progresso é salvo neste aparelho.</div>
+ </div>
+</div>
+
+<div id="hud">
+ <div class="hudbox"><span id="levelLabel">FASE 1</span><br><span id="progressLabel">0 / 0</span></div>
+ <div id="hudRight"><div class="hudbox">⏱ <span id="timeLabel">00:00</span><br>↻ <span id="fallsLabel">0</span> quedas</div><button id="pause">Ⅱ</button></div>
+</div>
+
+<div id="controls">
+ <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+ <div id="lookZone"></div>
+ <button class="action" id="dash">⚡<br>DASH</button>
+ <button class="action" id="jump">PULAR</button>
+</div>
+<div id="toast"></div>
+
+<div id="modal"><div class="panel modalbox">
+ <h2 id="modalTitle">Como jogar</h2>
+ <div id="modalText">
+  <p><b>Celular:</b> use o controle esquerdo para andar, arraste o lado direito para girar a câmera, e toque em PULAR ou DASH.</p>
+  <p><b>Computador:</b> WASD ou setas para andar, mouse para olhar, Espaço para pular e Shift para dash.</p>
+  <p>Você pode pular duas vezes. Alcance as plataformas e chegue ao portal no final!</p>
+ </div>
+ <button class="btn" id="modalClose">ENTENDI</button>
+</div></div>
+
+<div id="finish"><div class="panel menu">
+ <div class="logo">🏆</div><h2 style="color:#075985">FASE CONCLUÍDA!</h2>
+ <p id="finishInfo" style="color:#475569;font-weight:800"></p>
+ <button class="btn" id="next">PRÓXIMA FASE</button>
+ <button class="btn secondary" id="again">JOGAR NOVAMENTE</button>
+</div></div>
+
+<script>
+(function(){
+ const loading=document.getElementById('loading');
+ const urls=[
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://unpkg.com/three@0.128.0/build/three.min.js'
+ ];
+ function loadThree(i){
+  if(window.THREE){start();return}
+  if(i>=urls.length){loading.textContent='Não foi possível carregar o motor 3D. Verifique a internet e recarregue.';return}
+  const s=document.createElement('script');s.src=urls[i];s.onload=()=>window.THREE?start():loadThree(i+1);s.onerror=()=>loadThree(i+1);document.head.appendChild(s);
+ }
+ function start(){
+  try{init()}catch(e){console.error(e);loading.textContent='Erro ao iniciar o jogo. Atualize a página.'}
+ }
+ loadThree(0);
+
+ function init(){
+  const THREE=window.THREE;
+  const canvas=document.getElementById('game');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x7dd3fc);scene.fog=new THREE.Fog(0x7dd3fc,38,115);
+  const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,250);
+  const hemi=new THREE.HemisphereLight(0xe0f2fe,0x64748b,1.35);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(-12,25,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+  const mat=(color,rough=.75)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+  const mats={ground:mat(0x334155),blue:mat(0x0ea5e9),cyan:mat(0x67e8f9),purple:mat(0x8b5cf6),yellow:mat(0xfacc15),red:mat(0xfb7185),white:mat(0xf8fafc),dark:mat(0x1e293b),skin:mat(0xf2c6a0),green:mat(0x22c55e)};
+  let platforms=[],checkpoints=[],goal=null,player=null;
+  let level=1,falls=0,elapsed=0,started=false,won=false,paused=false,last=performance.now();
+  let velocity=new THREE.Vector3(),yaw=Math.PI,pitch=.28,onGround=false,jumps=0,checkpoint=new THREE.Vector3(0,1,4);
+  let moveX=0,moveY=0,keys={},lookPointer=null,lastLookX=0,lastLookY=0,stickPointer=null;
+  let lastDash=0,clockStart=0;
+  const saved=JSON.parse(localStorage.getItem('skyObbySave')||'{}');
+  level=Math.max(1,Math.min(5,saved.level||1));
+  falls=saved.falls||0;
+
+  function box(x,y,z,sx,sy,sz,material,shadow=true){
+   const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;
+  }
+  function clearLevel(){
+   platforms.forEach(o=>scene.remove(o.mesh));platforms=[];checkpoints.forEach(o=>scene.remove(o));checkpoints=[];
+   if(goal)scene.remove(goal);goal=null;
+   scene.children.filter(o=>o.userData.levelDecoration).forEach(o=>scene.remove(o));
+  }
+  function addPlatform(x,y,z,w,d,material=mats.blue,depth=.7){
+   const mesh=box(x,y,z,w,depth,d,material);platforms.push({mesh,x,y,z,w,d,top:y+depth/2});return mesh;
+  }
+  function addCheckpoint(x,y,z){
+   const g=new THREE.Group();g.position.set(x,y,z);
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.4,10),mats.white);pole.position.y=1.2;g.add(pole);
+   const flag=new THREE.Mesh(new THREE.BoxGeometry(.9,.48,.06),mats.green);flag.position.set(.48,2,0);g.add(flag);scene.add(g);checkpoints.push(g);
+   g.userData.point=new THREE.Vector3(x,y+1,z);
+  }
+  function decorate(){
+   // Floating city skyline keeps the original urban/sky-parkour theme.
+   for(let i=0;i<22;i++){
+    const h=5+(i*7%13),x=(i%2?1:-1)*(12+(i*13%22)),z=-i*5-8;
+    const b=box(x,h/2,z,4+(i%3),h,4, i%3===0?mats.dark:mat(0x64748b),false);b.userData.levelDecoration=true;
+    for(let wy=1;wy<h-1;wy+=2.2){
+     const win=box(x+(i%2?-.0:0),wy,z+2.03,1,.75,.05,mat(0xfde68a),false);win.userData.levelDecoration=true;
+    }
+   }
+  }
+  function buildLevel(n){
+   clearLevel();level=n;
+   const length=8+n*2;
+   addPlatform(0,0,4,9,9,mats.dark,1);
+   let x=0,y=0,z=-3;
+   for(let i=0;i<length;i++){
+    x += (i%2===0?1:-1)*(1.4+(i%3)*.35);
+    y += i%4===3?.65:(i%3===1?.15:0);
+    z -= 4.2;
+    const width=Math.max(2.3,4.2-i*.12),depth=3.1;
+    const material=[mats.blue,mats.cyan,mats.purple,mats.yellow][i%4];
+    addPlatform(x,y,z,width,depth,material,.65);
+    if(i===Math.floor(length*.48)){addCheckpoint(x,y+.5,z);checkpoint.set(x,y+1.2,z)}
+   }
+   const endX=x,endY=y,endZ=z-5;
+   addPlatform(endX,endY,endZ,7,7,mats.green,.8);
+   goal=new THREE.Group();goal.position.set(endX,endY+1,endZ);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.16,12,32),new THREE.MeshStandardMaterial({color:0xfef08a,emissive:0x854d0e,emissiveIntensity:.45}));ring.rotation.y=Math.PI/2;goal.add(ring);
+   const glow=new THREE.PointLight(0xfef08a,2,8);goal.add(glow);scene.add(goal);
+   // Reset spawn and save the current checkpoint.
+   checkpoint.set(0,1,4);player.position.set(0,1,4);velocity.set(0,0,0);jumps=0;won=false;
+   document.getElementById('levelLabel').textContent='FASE '+n;
+   document.getElementById('progressLabel').textContent='0 / '+length;
+   decorate();
+   save();
+  }
+  function makePlayer(){
+   const g=new THREE.Group();
+   const body=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,.9,12),mat(0x2563eb));body.position.y=.85;body.castShadow=true;g.add(body);
+   const bodyTop=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),mat(0x2563eb));bodyTop.position.y=1.28;g.add(bodyTop);
+   const bodyBottom=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),mat(0x2563eb));bodyBottom.position.y=.42;g.add(bodyBottom);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),mats.skin);head.position.y=1.65;head.castShadow=true;g.add(head);
+   const hair=new THREE.Mesh(new THREE.SphereGeometry(.33,16,8,0,Math.PI*2,0,Math.PI/2),mats.dark);hair.position.y=1.78;g.add(hair);
+   const eyeMat=mat(0x0f172a);
+   for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),eyeMat);eye.position.set(side*.11,1.67,-.28);g.add(eye)}
+   scene.add(g);return g;
+  }
+  player=makePlayer();
+  function save(){localStorage.setItem('skyObbySave',JSON.stringify({level,falls}))}
+  function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',1700)}
+  function formatTime(t){const m=Math.floor(t/60).toString().padStart(2,'0'),s=Math.floor(t%60).toString().padStart(2,'0');return m+':'+s}
+  function startGame(){document.getElementById('lobby').style.display='none';document.getElementById('finish').style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('controls').style.display='block';started=true;paused=false;clockStart=performance.now();elapsed=0;buildLevel(level);last=performance.now()}
+  function respawn(){falls++;save();player.position.copy(checkpoint);velocity.set(0,0,0);jumps=0;toast('Tente novamente!');document.getElementById('fallsLabel').textContent=falls}
+  function jump(){if(!started||paused||won)return;if(jumps<2){velocity.y=8.5;jumps++;toast(jumps===2?'PULO DUPLO!':'PULO!')}}
+  function dash(){if(!started||paused||won)return;const now=performance.now();if(now-lastDash<850)return;lastDash=now;const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));if(Math.abs(moveX)+Math.abs(moveY)>.1){dir.set(moveX,0,-moveY).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).normalize()}velocity.x+=dir.x*9;velocity.z+=dir.z*9;toast('DASH!')}
+  function update(dt){
+   if(!started||paused||won)return;
+   elapsed+=dt;document.getElementById('timeLabel').textContent=formatTime(elapsed);
+   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+   const ky=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+   const ix=Math.abs(moveX)+Math.abs(moveY)>.05?moveX:kx,iy=Math.abs(moveX)+Math.abs(moveY)>.05?moveY:ky;
+   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   const dir=forward.multiplyScalar(iy).add(right.multiplyScalar(ix));
+   if(dir.length()>1)dir.normalize();
+   const accel=onGround?22:10;
+   velocity.x+=dir.x*accel*dt;velocity.z+=dir.z*accel*dt;
+   const friction=Math.pow(onGround?.04:.35,dt);
+   if(dir.lengthSq()<.01){velocity.x*=friction;velocity.z*=friction}
+   const max=onGround?6.8:7.5;const hs=Math.hypot(velocity.x,velocity.z);if(hs>max){velocity.x*=max/hs;velocity.z*=max/hs}
+   velocity.y-=22*dt;
+   const oldY=player.position.y;player.position.x+=velocity.x*dt;player.position.y+=velocity.y*dt;player.position.z+=velocity.z*dt;
+   onGround=false;
+   for(const p of platforms){
+    const inside=Math.abs(player.position.x-p.x)<p.w/2+.28&&Math.abs(player.position.z-p.z)<p.d/2+.28;
+    if(inside&&velocity.y<=0&&oldY>=p.top+.65&&player.position.y<=p.top+.65){player.position.y=p.top+.65;velocity.y=0;onGround=true;jumps=0}
+   }
+   checkpoints.forEach(cp=>{const q=cp.userData.point;if(player.position.distanceTo(q)<2.1){checkpoint.copy(q);toast('CHECKPOINT SALVO!')}});
+   if(player.position.y<-14||Math.abs(player.position.x)>65)respawn();
+   if(goal&&player.position.distanceTo(goal.position)<2.3){
+    won=true;document.getElementById('finishInfo').textContent='Tempo: '+formatTime(elapsed)+' • Quedas: '+falls;
+    document.getElementById('finish').style.display='flex';document.getElementById('controls').style.display='none';
+    save()
+   }
+   const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
+   const distance=8.5,c=Math.cos(pitch);
+   const desired=new THREE.Vector3(target.x+Math.sin(yaw)*distance*c,target.y+Math.sin(pitch)*distance+2,target.z+Math.cos(yaw)*distance*c);
+   camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+   player.rotation.y=yaw;
+   // Show approximate course progress.
+   const nearest=platforms.reduce((best,p,i)=>Math.abs(p.z-player.position.z)<Math.abs(platforms[best]?.z-player.position.z||Infinity)?i:best,0);
+   document.getElementById('progressLabel').textContent=Math.min(nearest,platforms.length)+' / '+platforms.length;
+  }
+  function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000||.016);last=now;update(dt);renderer.render(scene,camera)}
+  requestAnimationFrame(animate);
+
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))});
+  addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash()});
+  addEventListener('keyup',e=>keys[e.code]=false);
+  canvas.addEventListener('click',()=>{if(started&&!paused&&document.pointerLockElement!==canvas&&innerWidth>700)canvas.requestPointerLock?.()});
+  addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.003;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.002))}});
+  const look=document.getElementById('lookZone');
+  look.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;look.setPointerCapture(e.pointerId)});
+  look.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.008;pitch=Math.max(-.1,Math.min(.8,pitch+dy*.005))});
+  look.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null});
+  const zone=document.getElementById('stickZone'),baseEl=document.getElementById('stickBase'),knob=document.getElementById('stickKnob');
+  zone.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;baseEl.style.display='block';zone.setPointerCapture(e.pointerId);moveStick(e)});
+  function moveStick(e){const r=baseEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}knob.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=-dy/max}
+  zone.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)moveStick(e)});
+  function endStick(e){if(stickPointer!==e.pointerId)return;stickPointer=null;moveX=moveY=0;baseEl.style.display='none';knob.style.transform=''}
+  zone.addEventListener('pointerup',endStick);zone.addEventListener('pointercancel',endStick);
+  document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+  document.getElementById('dash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+  document.getElementById('play').onclick=startGame;
+  document.getElementById('how').onclick=()=>{document.getElementById('modal').style.display='flex'};
+  document.getElementById('modalClose').onclick=()=>{document.getElementById('modal').style.display='none'};
+  document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';toast(paused?'Jogo pausado':'Continuar')};
+  document.getElementById('again').onclick=()=>{document.getElementById('finish').style.display='none';startGame()};
+  document.getElementById('next').onclick=()=>{level=level<5?level+1:1;save();document.getElementById('finish').style.display='none';startGame()};
+  // A visible placeholder for online rooms is intentionally omitted: real multiplayer needs a server.
+  document.getElementById('fallsLabel').textContent=falls;
+  buildLevel(level);
+  loading.style.display='none';
+  if('serviceWorker'in navigator && (location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ }
+})();
+</script>
+</body>
+</html>
